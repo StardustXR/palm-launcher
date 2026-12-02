@@ -88,8 +88,8 @@ impl Target {
                 Quat::from_rotation_x(FRAC_PI_2) * Quat::from_rotation_z(FRAC_PI_2),
             ),
             Target::ControllerLeft | Target::ControllerRight => self.mirror(
-                vec3(0.0, -0.01, 0.01),
-                Quat::from_rotation_x(-FRAC_PI_3 - FRAC_PI_2),
+                vec3(0.03, -0.00, 0.00),
+                Quat::from_rotation_x(-FRAC_PI_2),
             ),
         }
     }
