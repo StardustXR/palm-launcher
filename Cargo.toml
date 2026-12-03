@@ -1,10 +1,10 @@
 [package]
 name = "palm-launcher"
-version = "0.53.0-rc.1"
+version = "0.53.0-rc.2"
 edition = "2024"
 
-[patch.crates-io]
-stardust-xr-asteroids.git = "https://github.com/StardustXR/asteroids.git"
+# [patch.crates-io]
+# stardust-xr-asteroids.git = "https://github.com/StardustXR/asteroids.git"
 
 [dependencies]
 tokio = { version = "1.49.0", features = ["rt-multi-thread", "rt", "macros"] }
@@ -14,10 +14,10 @@ serde = { version = "1.0.228", features = ["derive"] }
 # gluon-ipc = { git = "https://github.com/stardustxr/gluon-ipc" }
 # stardust-xr-molecules = { git = "https://github.com/StardustXR/molecules", version="0.52" }
 # protostar-launcher = { git = "https://github.com/StardustXR/protostar", version="0.1" }
-stardust-xr-asteroids = "0.53.0-rc.1"
-stardust-xr-fusion = "0.53.0-rc.1"
-gluon-ipc = "0.1.1"
-stardust-xr-molecules = "0.53.0-rc.1"
+stardust-xr-asteroids = "0.53.0-rc.2"
+stardust-xr-fusion = "0.53.0-rc.2"
+gluon-ipc = "0.2.0"
+stardust-xr-molecules = "0.53.0-rc.2"
 protostar-launcher = { git = "https://github.com/StardustXR/protostar", version = "0.1", features = [
 	"systemd_launching",
 ] }
