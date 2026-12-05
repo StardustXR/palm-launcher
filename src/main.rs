@@ -2,7 +2,7 @@ pub mod app_launcher;
 
 use std::{
     env,
-    f32::consts::{FRAC_PI_2, FRAC_PI_3},
+    f32::consts::{FRAC_PI_2, PI},
     str::FromStr,
 };
 
@@ -93,6 +93,12 @@ impl Target {
             ),
         }
     }
+    fn launch_yaw(&self) -> f32 {
+        match self {
+            Target::HandLeft | Target::HandRight => PI,
+            Target::ControllerLeft | Target::ControllerRight => 0.0,
+        }
+    }
     fn text_rot(&self) -> Quat {
         self.mirror(Vec3::ZERO, Quat::from_rotation_z(FRAC_PI_2)).1
     }
@@ -177,6 +183,7 @@ impl Reify for PalmLauncher {
                 })
                 .maybe_child(self.launching.as_ref().map(|(cmd, pos)| {
                     AppLauncher::new(cmd, *pos)
+                        .yaw(self.target.launch_yaw())
                         .done(|state: &mut Self| state.launching = None)
                         .build()
                 }))

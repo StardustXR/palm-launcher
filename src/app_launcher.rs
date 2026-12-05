@@ -7,10 +7,12 @@ use stardust_xr_fusion::{
 use tracing::info;
 
 /// launches a shell command once at `pos`, upright to the client root and facing
-/// sideways off the line from the parent's origin to `pos`, on the side the parent's +Z faces
+/// sideways off the line from the parent's origin to `pos`, on the side the parent's +Z faces,
+/// then turned by `yaw` radians
 pub struct AppLauncher<State: ValidState> {
     cmd: String,
     pos: Vec3,
+    yaw: f32,
     done: FnWrapper<dyn Fn(&mut State) + Send + Sync>,
 }
 impl<State: ValidState> AppLauncher<State> {
@@ -18,8 +20,13 @@ impl<State: ValidState> AppLauncher<State> {
         Self {
             cmd: cmd.into(),
             pos,
+            yaw: 0.0,
             done: FnWrapper(Box::new(|_| {})),
         }
+    }
+    pub fn yaw(mut self, yaw: f32) -> Self {
+        self.yaw = yaw;
+        self
     }
     pub fn done(mut self, f: impl Fn(&mut State) + Send + Sync + 'static) -> Self {
         self.done = FnWrapper(Box::new(f));
@@ -60,7 +67,7 @@ impl<State: ValidState> CustomElement<State> for AppLauncher<State> {
         spatial.set_parent(client.root().clone())?;
         spatial.set_local_transform(Transform {
             translation: t.translation,
-            rotation: Quat::from_rotation_y(f.x.atan2(f.z)).into(),
+            rotation: Quat::from_rotation_y(f.x.atan2(f.z) + self.yaw).into(),
             scale: Vec3::ONE.into(),
         })?;
         Ok((spatial, Some(spatial_ref)))
