@@ -1,11 +1,7 @@
 pub mod app_launcher;
 
-use std::{
-    env,
-    f32::consts::{FRAC_PI_2, PI},
-    str::FromStr,
-};
-
+use crate::app_launcher::AppLauncher;
+use clap::Parser;
 use glam::{Quat, Vec3, vec3};
 use serde::{Deserialize, Serialize};
 use stardust_xr_asteroids::{
@@ -21,9 +17,23 @@ use stardust_xr_fusion::{
     types::rgba_linear,
 };
 use stardust_xr_molecules::derezzable::protocol::Derezzable;
+use std::{
+    f32::consts::{FRAC_PI_2, PI},
+    str::FromStr,
+};
 use tracing::debug;
 
-use crate::app_launcher::AppLauncher;
+#[derive(Debug, Parser)]
+#[command(version, about, long_about = None)]
+pub struct Args {
+    #[arg(short, long, default_value_t = 0.5)]
+    actions_length: f32,
+    #[arg(short, long, conflicts_with = "actions_length")]
+    segment_length: Option<f32>,
+    /// Hand/Left, Hand/Right, Controller/Left or Controller/Right
+    target: Target,
+    commands: Vec<String>,
+}
 
 #[tokio::main]
 async fn main() {
@@ -31,6 +41,20 @@ async fn main() {
 
     run::<PalmLauncher>(&[]).await.unwrap();
 }
+
+#[derive(Debug, Serialize, Deserialize)]
+enum Size {
+    // length of the entire row of actions, split evenly
+    ActionsLength(f32),
+    // length of the deadzone and each action individually
+    SegmentLength(f32),
+}
+impl Default for Size {
+    fn default() -> Self {
+        Self::ActionsLength(0.5)
+    }
+}
+
 #[derive(Debug, Serialize, Deserialize, Default)]
 enum Action {
     #[default]
@@ -38,7 +62,7 @@ enum Action {
     Command(String),
     Derez,
 }
-#[derive(Debug, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 enum Target {
     #[default]
     HandLeft,
@@ -104,6 +128,7 @@ impl Target {
 }
 #[derive(Debug, Serialize, Deserialize, Default)]
 struct PalmLauncher {
+    size: Size,
     target: Target,
     pos: Vec3,
     rot: Quat,
@@ -250,20 +275,20 @@ impl ClientState for PalmLauncher {
     const APP_ID: &'static str = "org.stardustxr.PalmLauncher";
 
     fn initial_state_update(&mut self) {
-        let mut args = env::args().skip(1);
-        let target = Target::from_str(
-            &args
-                .next()
-                .expect("no target specified, use Hand/Left Conroller/Right etc"),
-        )
-        .expect("invalid_target_specified, use Hand/Left Conroller/Right etc");
-        let args = args.collect();
-        self.target = target;
-        self.commands = args;
+        let args = Args::parse();
+        self.size = match args.segment_length {
+            Some(l) => Size::SegmentLength(l),
+            None => Size::ActionsLength(args.actions_length),
+        };
+        self.target = args.target;
+        self.commands = args.commands;
     }
 
     fn on_frame(&mut self, _ctx: &Context, _info: &FrameInfo) {
-        let v = 0.5 / self.commands.len() as f32;
+        let v = match self.size {
+            Size::ActionsLength(l) => l / self.commands.len() as f32,
+            Size::SegmentLength(l) => l,
+        };
         let index = (self.pos.length() / v).floor() as usize;
         self.state = if index == 0 {
             Action::Nothing
