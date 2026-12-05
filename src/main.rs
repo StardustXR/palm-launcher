@@ -12,7 +12,7 @@ use stardust_xr_asteroids::{
 };
 use stardust_xr_fusion::{
     client::FrameInfo,
-    drawable::{Line, LinePoint},
+    drawable::{Line, LinePoint, XAlign, YAlign},
     fields::Shape,
     types::rgba_linear,
 };
@@ -199,7 +199,9 @@ impl Reify for PalmLauncher {
                     Some(
                         Text::new(cmd)
                             .rot(quat)
-                            .pos((self.pos * 0.5) + (quat.mul_vec3(Vec3::Y * 0.01)))
+                            .pos((self.pos * 0.5) + (quat.mul_vec3(Vec3::Y * 0.0025)))
+                            .align_x(XAlign::Center)
+                            .align_y(YAlign::Bottom)
                             .build(),
                     )
                 } else {
