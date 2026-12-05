@@ -18,7 +18,7 @@ use stardust_xr_fusion::{
 };
 use stardust_xr_molecules::derezzable::protocol::Derezzable;
 use std::{
-    f32::consts::{FRAC_PI_2, PI},
+    f32::consts::{FRAC_PI_2, PI, TAU},
     str::FromStr,
 };
 use tracing::debug;
@@ -159,6 +159,13 @@ impl Reify for PalmLauncher {
         .build()
         // .child(Axes::default().build())
         .maybe_child(self.visible.then(|| {
+            let color = match &self.state {
+                Action::Nothing => context.accent_color.color() * rgba_linear!(0.1, 0.1, 0.1, 1.0),
+                Action::Command(_) => {
+                    context.accent_color.color() * rgba_linear!(0.8, 0.8, 0.8, 1.0)
+                }
+                Action::Derez => rgba_linear!(1., 0., 0., 1.),
+            };
             Spatial::default()
                 .pos(pos)
                 .rot(rot)
@@ -166,29 +173,18 @@ impl Reify for PalmLauncher {
                 // .child(Axes::default().build())
                 .child(
                     Lines::new([Line {
-                        points: {
-                            let color = match &self.state {
-                                Action::Nothing => {
-                                    context.accent_color.color() * rgba_linear!(0.1, 0.1, 0.1, 1.0)
-                                }
-                                Action::Command(_) => {
-                                    context.accent_color.color() * rgba_linear!(0.8, 0.8, 0.8, 1.0)
-                                }
-                                Action::Derez => rgba_linear!(1., 0., 0., 1.),
-                            };
-                            vec![
-                                LinePoint {
-                                    point: Vec3::ZERO.into(),
-                                    thickness: 0.001,
-                                    color,
-                                },
-                                LinePoint {
-                                    point: self.pos.into(),
-                                    thickness: 0.001,
-                                    color,
-                                },
-                            ]
-                        },
+                        points: vec![
+                            LinePoint {
+                                point: Vec3::ZERO.into(),
+                                thickness: 0.001,
+                                color,
+                            },
+                            LinePoint {
+                                point: self.pos.into(),
+                                thickness: 0.001,
+                                color,
+                            },
+                        ],
                         cyclic: false,
                     }])
                     .build(),
@@ -207,6 +203,25 @@ impl Reify for PalmLauncher {
                 } else {
                     None
                 })
+                .maybe_child(matches!(self.state, Action::Command(_)).then(|| {
+                    let (u, v) = self.pos.normalize().any_orthonormal_pair();
+                    Lines::new([Line {
+                        points: (0..16)
+                            .map(|i| {
+                                let (s, c) = (i as f32 * TAU / 16.0).sin_cos();
+                                LinePoint {
+                                    // hugs the main line, its inner edge on the line's surface
+                                    point: ((u * c + v * s) * 0.001).into(),
+                                    thickness: 0.001,
+                                    color,
+                                }
+                            })
+                            .collect(),
+                        cyclic: true,
+                    }])
+                    .pos(self.pos * 0.5)
+                    .build()
+                }))
                 .maybe_child(self.launching.as_ref().map(|(cmd, pos)| {
                     AppLauncher::new(cmd, *pos)
                         .yaw(self.target.launch_yaw())
