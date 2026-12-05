@@ -87,10 +87,9 @@ impl Target {
                 vec3(0.0, -0.03, 0.0),
                 Quat::from_rotation_x(FRAC_PI_2) * Quat::from_rotation_z(FRAC_PI_2),
             ),
-            Target::ControllerLeft | Target::ControllerRight => self.mirror(
-                vec3(0.03, -0.00, 0.00),
-                Quat::from_rotation_x(-FRAC_PI_2),
-            ),
+            Target::ControllerLeft | Target::ControllerRight => {
+                self.mirror(vec3(0.03, -0.00, 0.00), Quat::from_rotation_x(-FRAC_PI_2))
+            }
         }
     }
     fn launch_yaw(&self) -> f32 {
@@ -251,7 +250,7 @@ impl ClientState for PalmLauncher {
     const APP_ID: &'static str = "org.stardustxr.PalmLauncher";
 
     fn initial_state_update(&mut self) {
-        let mut args = env::args().into_iter().skip(1);
+        let mut args = env::args().skip(1);
         let target = Target::from_str(
             &args
                 .next()
