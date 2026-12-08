@@ -7,8 +7,7 @@ use stardust_xr_fusion::{
 use tracing::info;
 
 /// launches a shell command once at `pos`, upright to the client root and facing
-/// sideways off the line from the parent's origin to `pos`, on the side the parent's +Z faces,
-/// then turned by `yaw` radians
+/// sideways off the line from the parent's origin to `pos`, then turned by `yaw` radians
 pub struct AppLauncher<State: ValidState> {
     cmd: String,
     pos: Vec3,
@@ -63,7 +62,6 @@ impl<State: ValidState> CustomElement<State> for AppLauncher<State> {
         let r = Quat::from(t.rotation);
         let d = r * self.pos;
         let f = vec3(-d.z, 0.0, d.x);
-        let f = if f.dot(r * Vec3::Z) < 0.0 { -f } else { f };
         spatial.set_parent(client.root().clone())?;
         spatial.set_local_transform(Transform {
             translation: t.translation,
